@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FreshBites & Goods — Storefront & Live Order Alert System</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Subtle pulse animation for live alert badge */
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .alert-pulse {
+      animation: pulse-ring 1.8s infinite;
+    }
+
+    /* Smooth slide-down toast */
+    @keyframes slideDown {
+      from { transform: translate(-50%, -120%); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: slideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* New order card highlight animation */
+    @keyframes newCardGlow {
+      0% { background-color: #fef2f2; border-color: #ef4444; }
+      100% { background-color: #ffffff; border-color: #fecaca; }
+    }
+    .new-order-flash {
+      animation: newCardGlow 1.5s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Live Floating Alert Banner (Appears whenever a new order drops on the website) -->
+  <div id="live-toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+          FB
+        </div>
+        <div>
+          <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">FreshBites & Goods</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">Direct Website Ordering • Zero Middleman</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Tabs (Customer View vs. Client Alert Dashboard) -->
+      <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 w-full sm:w-auto justify-between sm:justify-start">
+        <button
+          id="tab-customer"
+          onclick="switchView('customer')"
+          class="flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm flex items-center justify-center gap-1.5"
+        >
+          <span>🛍️</span>
+          <span>Customer Store</span>
+        </button>
+
+        <button
+          id="tab-admin"
+          onclick="switchView('admin')"
+          class="flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2 relative"
+        >
+          <span>🔔</span>
+          <span>Client Orders</span>
+          <!-- Live Unread Order Counter Badge -->
+          <span
+            id="nav-unread-badge"
+            class="inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold leading-none text-white bg-red-600 rounded-full alert-pulse"
+          >
+            2 New
+          </span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: CUSTOMER STOREFRONT                               -->
+    <!-- ========================================================= -->
+    <section id="view-customer" class="space-y-6">
+      <!-- Hero Banner -->
+      <div class="bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-600 rounded-2xl p-6 sm:p-8 text-white shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div class="space-y-2 max-w-xl">
+          <span class="inline-block px-3 py-1 bg-white/15 backdrop-blur rounded-full text-xs font-semibold tracking-wide uppercase">
+            Open Now • Fast Local Delivery & Pickup
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Order fresh meals & essentials straight from our menu.
+          </h2>
+          <p class="text-emerald-50 text-sm sm:text-base leading-relaxed">
+            No extra app downloads. Pick your items below, drop your details, and our kitchen gets alerted on the spot.
+          </p>
+        </div>
+        <div class="bg-white/10 backdrop-blur border border-white/20 rounded-xl p-4 text-xs sm:text-sm space-y-1.5 w-full md:w-auto shrink-0">
+          <div class="font-semibold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-lime-300 animate-ping"></span>
+            Live Storefront Demo Tip
+          </div>
+          <p class="text-emerald-100 max-w-xs">
+            Place an order below and watch the <strong>Client Orders</strong> badge jump &amp; chime immediately!
+          </p>
+        </div>
+      </div>
+
+      <!-- Storefront Grid + Sticky Cart Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        
+        <!-- Product Catalog (2 Columns on Desktop) -->
+        <div class="lg:col-span-2 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold text-slate-900">Popular Menu &amp; Items</h3>
+            <span class="text-xs font-medium text-slate-500">Tap "+ Add" to build your order</span>
+          </div>
+
+          <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Products rendered dynamically via JS -->
+          </div>
+        </div>
+
+        <!-- Cart & Direct Checkout Box (1 Column on Desktop, Sticky) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 lg:sticky lg:top-24 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">🛒</span>
+              <h3 class="font-bold text-slate-900 text-base">Your Order</h3>
+            </div>
+            <span id="cart-item-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+              0 items
+            </span>
+          </div>
+
+          <!-- Cart Items List -->
+          <div id="cart-items-list" class="space-y-3 max-h-60 overflow-y-auto pr-1">
+            <!-- Empty state or cart rows -->
+          </div>
+
+          <!-- Subtotal & Delivery -->
+          <div class="border-t border-slate-100 pt-3 space-y-1.5 text-sm">
+            <div class="flex justify-between text-slate-500">
+              <span>Subtotal</span>
+              <span id="cart-subtotal">₦0</span>
+            </div>
+            <div class="flex justify-between text-slate-500">
+              <span>Service / Packaging</span>
+              <span>₦200</span>
+            </div>
+            <div class="flex justify-between font-extrabold text-slate-900 text-base pt-1 border-t border-dashed border-slate-200">
+              <span>Total</span>
+              <span id="cart-total">₦0</span>
+            </div>
+          </div>
+
+          <!-- Customer Checkout Form -->
+          <form id="checkout-form" onsubmit="handlePlaceOrder(event)" class="space-y-3 pt-1">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Your Name *</label>
+              <input
+                type="text"
+                id="cust-name"
+                required
+                placeholder="e.g. Tunde Adeyemi"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number *</label>
+              <input
+                type="tel"
+                id="cust-phone"
+                required
+                placeholder="e.g. 0803 123 4567"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Delivery Address or Pickup Note *</label>
+              <input
+                type="text"
+                id="cust-note"
+                required
+                placeholder="e.g. Pickup in 15 mins / 12 Broad St"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+              />
+            </div>
+
+            <button
+              type="submit"
+              id="submit-order-btn"
+              disabled
+              class="w-full py-3 px-4 rounded-xl font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed shadow-sm transition-all flex items-center justify-center gap-2"
+            >
+              <span>Drop Order on Website</span>
+              <span>→</span>
+            </button>
+          </form>
+
+          <!-- Order Confirmation Message Box (Replaces alert()) -->
+          <div id="order-success-box" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-900 space-y-2">
+            <div class="font-bold text-sm flex items-center gap-1.5 text-emerald-800">
+              <span>✅</span>
+              <span id="success-order-title">Order #103 Dropped!</span>
+            </div>
+            <p>Your order is now live on the vendor's dashboard. They have been alerted!</p>
+            <button
+              type="button"
+              onclick="switchView('admin')"
+              class="w-full py-2 px-3 rounded-lg bg-emerald-700 text-white font-semibold hover:bg-emerald-800 transition"
+            >
+              View on Client Dashboard →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: CLIENT ORDER ALERT DASHBOARD                      -->
+    <!-- ========================================================= -->
+    <section id="view-admin" class="hidden space-y-6">
+
+      <!-- Optional PIN Lock Screen (Demonstrates how only the client accesses orders) -->
+      <div id="admin-pin-gate" class="hidden max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 text-center space-y-4 my-8">
+        <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center mx-auto text-xl">
+          🔒
+        </div>
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Client Order Screen Locked</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Enter your 4-digit staff PIN to view incoming orders and manage alerts. (Demo PIN: <strong>1234</strong>)
+          </p>
+        </div>
+        <div class="flex justify-center gap-2">
+          <input
+            type="password"
+            id="pin-input"
+            maxlength="4"
+            placeholder="••••"
+            onkeyup="if(event.key==='Enter') verifyPin()"
+            class="w-36 text-center tracking-[0.5em] font-bold text-lg px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
+          />
+        </div>
+        <p id="pin-error" class="text-xs text-red-600 font-medium hidden">Incorrect PIN. Try 1234.</p>
+        <div class="flex flex-col sm:flex-row gap-2 pt-2">
+          <button
+            onclick="verifyPin()"
+            class="flex-1 py-2.5 px-4 rounded-xl bg-slate-900 text-white font-semibold text-sm hover:bg-slate-800 transition"
+          >
+            Unlock Orders
+          </button>
+          <button
+            onclick="unlockAdminDemo()"
+            class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm hover:bg-slate-200 transition"
+          >
+            Quick Demo Unlock
+          </button>
+        </div>
+      </div>
+
+      <!-- Unlocked Client Dashboard Content -->
+      <div id="admin-dashboard-content" class="space-y-6">
+        
+        <!-- Top Alert Control Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Live Incoming Order Monitor</h2>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500">
+              Keep this tab open on your phone or counter tablet. New website orders appear here automatically.
+            </p>
+          </div>
+
+          <!-- Action Controls: Sound Toggle, Simulate Order, Lock Screen -->
+          <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+            <button
+              id="sound-toggle-btn"
+              onclick="toggleSoundAlerts()"
+              class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center justify-center gap-2 bg-emerald-50 border-emerald-200 text-emerald-800"
+            >
+              <span id="sound-icon">🔊</span>
+              <span id="sound-label">Sound Alerts: ON</span>
+            </button>
+
+            <button
+              onclick="simulateIncomingOrder()"
+              class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition shadow-sm flex items-center justify-center gap-1.5"
+            >
+              <span>⚡</span>
+              <span>Test New Order Alert</span>
+            </button>
+
+            <button
+              onclick="lockAdminScreen()"
+              title="Lock with PIN 1234"
+              class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+            >
+              🔒 Lock
+            </button>
+          </div>
+        </div>
+
+        <!-- Prominent Unread Alert Callout Banner (Shown whenever unread orders > 0) -->
+        <div
+          id="admin-urgent-banner"
+          class="rounded-2xl bg-red-600 text-white p-4 sm:p-5 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+        >
+          <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center text-2xl shrink-0">
+              🔔
+            </div>
+            <div>
+              <h3 id="urgent-banner-title" class="font-extrabold text-base sm:text-lg">
+                Attention: You have 2 unacknowledged orders!
+              </h3>
+              <p class="text-red-100 text-xs sm:text-sm">
+                Review the red-highlighted orders below and tap <strong>"Acknowledge Order"</strong> to silence the alert badge.
+              </p>
+            </div>
+          </div>
+          <button
+            onclick="acknowledgeAllOrders()"
+            class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white text-red-700 font-bold text-xs sm:text-sm hover:bg-red-50 transition shadow-sm shrink-0"
+          >
+            Acknowledge All
+          </button>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- KPI 1: Unread / New Orders -->
+          <div id="kpi-new-card" class="rounded-2xl bg-red-50 border-2 border-red-400 p-5 shadow-sm transition-all">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-red-700">New / Unread Alerts</span>
+              <span class="text-lg">🚨</span>
+            </div>
+            <div id="kpi-new-count" class="text-3xl font-extrabold text-red-700 mt-2">2</div>
+            <p class="text-xs text-red-600 mt-1">Waiting to be seen by staff</p>
+          </div>
+
+          <!-- KPI 2: Preparing / In Progress -->
+          <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Seen / Preparing</span>
+              <span class="text-lg">🍳</span>
+            </div>
+            <div id="kpi-progress-count" class="text-3xl font-extrabold text-slate-900 mt-2">1</div>
+            <p class="text-xs text-slate-500 mt-1">Acknowledged &amp; being packed</p>
+          </div>
+
+          <!-- KPI 3: Completed Today -->
+          <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Completed Today</span>
+              <span class="text-lg">✅</span>
+            </div>
+            <div id="kpi-completed-count" class="text-3xl font-extrabold text-slate-900 mt-2">4</div>
+            <p class="text-xs text-slate-500 mt-1">Fulfilled website orders</p>
+          </div>
+        </div>
+
+        <!-- Filter Tabs + Live Orders Feed -->
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="text-lg font-bold text-slate-900">Website Order Queue</h3>
+            <div class="flex items-center gap-1.5 bg-slate-200/70 p-1 rounded-xl text-xs font-semibold">
+              <button onclick="setOrderFilter('all')" id="filter-all" class="px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm">All</button>
+              <button onclick="setOrderFilter('new')" id="filter-new" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">Unread Only</button>
+              <button onclick="setOrderFilter('preparing')" id="filter-preparing" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">Preparing</button>
+              <button onclick="setOrderFilter('completed')" id="filter-completed" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">Completed</button>
+            </div>
+          </div>
+
+          <div id="orders-feed-list" class="space-y-3">
+            <!-- Order cards rendered dynamically via JS -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-12 py-5 px-4 text-center text-xs text-slate-500">
+    Prototype: Direct Website Ordering &amp; Live Client Alert System • Connect to Firebase Firestore or Google Sheets for live cloud sync.
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION LOGIC & WEB AUDIO SYNTHESIZED CHIME           -->
+  <!-- ========================================================= -->
+  <script>
+    // --- 1. Sample Storefront Catalog ---
+    const PRODUCTS = [
+      {
+        id: 'p1',
+        name: 'Smoky Jollof Rice & Grilled Chicken',
+        desc: 'Party-style firewood jollof served with peppered lap & fried plantain.',
+        price: 4500,
+        badge: 'Bestseller',
+        emoji: '🍛'
+      },
+      {
+        id: 'p2',
+        name: 'Double Beef Shawarma Wrap',
+        desc: 'Loaded with spicy minced beef, sausage, creamy garlic sauce & veggies.',
+        price: 3200,
+        badge: 'Fast Prep',
+        emoji: '🌯'
+      },
+      {
+        id: 'p3',
+        name: 'Fresh Tiger Nut & Date Drink (500ml)',
+        desc: 'Chilled, creamy, 100% natural Kunun Aya with a hint of ginger.',
+        price: 1500,
+        badge: 'Chilled',
+        emoji: '🥤'
+      },
+      {
+        id: 'p4',
+        name: 'Crispy Meat Pie & Sausage Combo',
+        desc: 'Two freshly baked flaky pastries stuffed with seasoned minced beef.',
+        price: 2200,
+        badge: 'Snack',
+        emoji: '🥐'
+      },
+      {
+        id: 'p5',
+        name: 'Peppered Turkey Wings (4 Pcs)',
+        desc: 'Tender jumbo turkey wings tossed in rich habanero & onion sauce.',
+        price: 5500,
+        badge: 'Spicy',
+        emoji: '🍗'
+      },
+      {
+        id: 'p6',
+        name: 'Hibiscus Zobo Infusion (500ml)',
+        desc: 'Pineapple & clove spiced hibiscus drink, lightly sweetened.',
+        price: 1200,
+        badge: 'Natural',
+        emoji: '🍹'
+      }
+    ];
+
+    // --- 2. Application State ---
+    let cart = [
+      { productId: 'p1', qty: 1 },
+      { productId: 'p3', qty: 1 }
+    ];
+
+    let nextOrderNumber = 104;
+    let soundEnabled = true;
+    let currentView = 'customer';
+    let currentFilter = 'all';
+    let isAdminLocked = false;
+
+    // Pre-populated realistic orders so the client dashboard immediately demonstrates live alerts
+    let orders = [
+      {
+        id: 103,
+        time: 'Just now',
+        customerName: 'Chidinma Okafor',
+        phone: '0812 555 8910',
+        note: 'Delivery to 14 Admiralty Way, Lekki',
+        items: [
+          { name: 'Smoky Jollof Rice & Grilled Chicken', qty: 2, price: 4500 },
+          { name: 'Fresh Tiger Nut & Date Drink (500ml)', qty: 2, price: 1500 }
+        ],
+        total: 12200,
+        status: 'new', // 'new' | 'preparing' | 'completed'
+        isJustArrived: false
+      },
+      {
+        id: 102,
+        time: '4 mins ago',
+        customerName: 'Ibrahim Musa',
+        phone: '0809 441 2230',
+        note: 'Pickup at counter in 10 mins',
+        items: [
+          { name: 'Double Beef Shawarma Wrap', qty: 1, price: 3200 },
+          { name: 'Hibiscus Zobo Infusion (500ml)', qty: 1, price: 1200 }
+        ],
+        total: 4600,
+        status: 'new',
+        isJustArrived: false
+      },
+      {
+        id: 101,
+        time: '18 mins ago',
+        customerName: 'Seyi Balogun',
+        phone: '0706 882 1194',
+        note: 'Delivery to Block 4, Flat 2',
+        items: [
+          { name: 'Peppered Turkey Wings (4 Pcs)', qty: 1, price: 5500 }
+        ],
+        total: 5700,
+        status: 'preparing',
+        isJustArrived: false
+      },
+      {
+        id: 100,
+        time: '45 mins ago',
+        customerName: 'Amaka Eze',
+        phone: '0803 771 0045',
+        note: 'Pickup completed',
+        items: [
+          { name: 'Crispy Meat Pie & Sausage Combo', qty: 2, price: 2200 }
+        ],
+        total: 4600,
+        status: 'completed',
+        isJustArrived: false
+      }
+    ];
+
+    // --- 3. Synthesized Web Audio Chime (No external audio files needed) ---
+    function playOrderAlertChime() {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+
+        const notes = [587.33, 880.00, 1174.66]; // D5 -> A5 -> D6 pleasant doorbell chime
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.14);
+
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.14 + 0.45);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(ctx.currentTime + idx * 0.14);
+          osc.stop(ctx.currentTime + idx * 0.14 + 0.48);
+        });
+      } catch (err) {
+        console.warn('Audio playback blocked until user interaction:', err);
+      }
+    }
+
+    // --- 4. Format Currency (Naira) ---
+    function formatNaira(amount) {
+      return '₦' + amount.toLocaleString('en-NG');
+    }
+
+    // --- 5. Navigation & View Switching ---
+    function switchView(view) {
+      currentView = view;
+      const customerSec = document.getElementById('view-customer');
+      const adminSec = document.getElementById('view-admin');
+      const tabCustomer = document.getElementById('tab-customer');
+      const tabAdmin = document.getElementById('tab-admin');
+
+      if (view === 'customer') {
+        customerSec.classList.remove('hidden');
+        adminSec.classList.add('hidden');
+
+        tabCustomer.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm flex items-center justify-center gap-1.5';
+        tabAdmin.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center justify-center gap-2 relative';
+      } else {
+        customerSec.classList.add('hidden');
+        adminSec.classList.remove('hidden');
+
+        tabAdmin.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm flex items-center justify-center gap-2 relative';
+        tabCustomer.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+
+        renderAdminDashboard();
+      }
+    }
+
+    // --- 6. Storefront Rendering & Cart Logic ---
+    function renderProducts() {
+      const grid = document.getElementById('product-grid');
+      grid.innerHTML = PRODUCTS.map(product => {
+        const inCart = cart.find(item => item.productId === product.id);
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <div class="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-3xl shrink-0">
+                ${product.emoji}
+              </div>
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
+                    ${product.badge}
+                  </span>
+                </div>
+                <h4 class="font-bold text-slate-900 text-sm sm:text-base leading-snug">${product.name}</h4>
+                <p class="text-xs text-slate-500 line-clamp-2">${product.desc}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+              <span class="font-extrabold text-slate-900 text-base">${formatNaira(product.price)}</span>
+              ${
+                inCart
+                  ? `<div class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-xl px-2 py-1">
+                      <button type="button" onclick="updateCartQty('${product.id}', -1)" class="w-6 h-6 rounded-lg bg-white text-emerald-800 font-bold shadow-xs hover:bg-emerald-100">-</button>
+                      <span class="text-xs font-extrabold text-emerald-900 w-4 text-center">${inCart.qty}</span>
+                      <button type="button" onclick="updateCartQty('${product.id}', 1)" class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">+</button>
+                    </div>`
+                  : `<button
+                      type="button"
+                      onclick="addToCart('${product.id}')"
+                      class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-xs font-semibold transition shadow-xs"
+                    >
+                      + Add to Order
+                    </button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addToCart(productId) {
+      const existing = cart.find(i => i.productId === productId);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ productId, qty: 1 });
+      }
+      document.getElementById('order-success-box').classList.add('hidden');
+      renderProducts();
+      renderCart();
+    }
+
+    function updateCartQty(productId, delta) {
+      const index = cart.findIndex(i => i.productId === productId);
+      if (index === -1) return;
+      cart[index].qty += delta;
+      if (cart[index].qty <= 0) {
+        cart.splice(index, 1);
+      }
+      renderProducts();
+      renderCart();
+    }
+
+    function renderCart() {
+      const listEl = document.getElementById('cart-items-list');
+      const countEl = document.getElementById('cart-item-count');
+      const subtotalEl = document.getElementById('cart-subtotal');
+      const totalEl = document.getElementById('cart-total');
+      const submitBtn = document.getElementById('submit-order-btn');
+
+      const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+      countEl.textContent = `${totalItems} ${totalItems === 1 ? 'item' : 'items'}`;
+
+      if (cart.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-6 text-xs text-slate-400">
+            Your basket is empty. Add items from the menu to place an order.
+          </div>
+        `;
+        subtotalEl.textContent = '₦0';
+        totalEl.textContent = '₦0';
+        submitBtn.disabled = true;
+        return;
+      }
+
+      let subtotal = 0;
+      listEl.innerHTML = cart.map(item => {
+        const prod = PRODUCTS.find(p => p.id === item.productId);
+        const lineTotal = prod.price * item.qty;
+        subtotal += lineTotal;
+        return `
+          <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-slate-900 truncate">${prod.name}</p>
+              <p class="text-[11px] text-slate-500">${formatNaira(prod.price)} × ${item.qty}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-xs font-bold text-slate-800 mr-1">${formatNaira(lineTotal)}</span>
+              <button type="button" onclick="updateCartQty('${prod.id}', -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-100">-</button>
+              <button type="button" onclick="updateCartQty('${prod.id}', 1)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-100">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const serviceFee = 200;
+      subtotalEl.textContent = formatNaira(subtotal);
+      totalEl.textContent = formatNaira(subtotal + serviceFee);
+      submitBtn.disabled = false;
+    }
+
+    // --- 7. Order Submission & Live Alert Trigger ---
+    function handlePlaceOrder(event) {
+      event.preventDefault();
+      if (cart.length === 0) return;
+
+      const nameInput = document.getElementById('cust-name');
+      const phoneInput = document.getElementById('cust-phone');
+      const noteInput = document.getElementById('cust-note');
+
+      const orderItems = cart.map(c => {
+        const p = PRODUCTS.find(prod => prod.id === c.productId);
+        return { name: p.name, qty: c.qty, price: p.price };
+      });
+
+      const subtotal = orderItems.reduce((sum, i) => sum + i.price * i.qty, 0);
+      const newOrder = {
+        id: nextOrderNumber++,
+        time: 'Just now',
+        customerName: nameInput.value.trim(),
+        phone: phoneInput.value.trim(),
+        note: noteInput.value.trim(),
+        items: orderItems,
+        total: subtotal + 200,
+        status: 'new',
+        isJustArrived: true
+      };
+
+      // Drop order onto the website's live order feed
+      orders.unshift(newOrder);
+
+      // Reset cart & form
+      cart = [];
+      nameInput.value = '';
+      phoneInput.value = '';
+      noteInput.value = '';
+      renderProducts();
+      renderCart();
+
+      // Show confirmation box in storefront
+      const successBox = document.getElementById('order-success-box');
+      document.getElementById('success-order-title').textContent = `Order #${newOrder.id} Dropped on Website!`;
+      successBox.classList.remove('hidden');
+
+      // Fire live client alert (badge, sound chime, toast notification)
+      triggerLiveOrderAlert(newOrder);
+    }
+
+    function simulateIncomingOrder() {
+      const sampleCustomers = [
+        { name: 'Bola Tinubu-Cole', phone: '0805 339 1022', note: 'Delivery to 8 Allen Avenue' },
+        { name: 'Ngozi Nwosu', phone: '0818 902 4411', note: 'Pickup at counter in 15 mins' },
+        { name: 'David Olatunji', phone: '0703 619 8840', note: 'Delivery to Victoria Island' }
+      ];
+      const pick = sampleCustomers[Math.floor(Math.random() * sampleCustomers.length)];
+      const item1 = PRODUCTS[Math.floor(Math.random() * 3)];
+      const item2 = PRODUCTS[3 + Math.floor(Math.random() * 3)];
+
+      const simulatedOrder = {
+        id: nextOrderNumber++,
+        time: 'Just now',
+        customerName: pick.name,
+        phone: pick.phone,
+        note: pick.note,
+        items: [
+          { name: item1.name, qty: 1, price: item1.price },
+          { name: item2.name, qty: 2, price: item2.price }
+        ],
+        total: item1.price + item2.price * 2 + 200,
+        status: 'new',
+        isJustArrived: true
+      };
+
+      orders.unshift(simulatedOrder);
+      triggerLiveOrderAlert(simulatedOrder);
+    }
+
+    function triggerLiveOrderAlert(order) {
+      playOrderAlertChime();
+      updateAlertBadges();
+      renderAdminDashboard();
+      showFloatingToast(order);
+    }
+
+    function showFloatingToast(order) {
+      const container = document.getElementById('live-toast-container');
+      const unreadCount = orders.filter(o => o.status === 'new').length;
+
+      const toast = document.createElement('div');
+      toast.className = 'toast-enter pointer-events-auto bg-slate-900 text-white rounded-2xl shadow-xl border border-slate-700 p-4 flex items-center justify-between gap-3';
+      toast.innerHTML = `
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center text-lg shrink-0">
+            🔔
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm">New Order #${order.id}!</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white">
+                ${unreadCount} Total Unread
+              </span>
+            </div>
+            <p class="text-xs text-slate-300 mt-0.5">
+              ${order.customerName} • ${formatNaira(order.total)}
+            </p>
+          </div>
+        </div>
+        <button
+          onclick="switchView('admin'); this.parentElement.remove();"
+          class="px-3 py-1.5 rounded-lg bg-white text-slate-900 text-xs font-bold hover:bg-slate-100 shrink-0"
+        >
+          View
+        </button>
+      `;
+
+      container.appendChild(toast);
+
+      // Auto-dismiss toast after 5 seconds
+      setTimeout(() => {
+        if (toast.parentElement) {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.3s ease';
+          setTimeout(() => toast.remove(), 300);
+        }
+      }, 5000);
+    }
+
+    // --- 8. Client Dashboard & Alert Management ---
+    function updateAlertBadges() {
+      const unreadCount = orders.filter(o => o.status === 'new').length;
+      const preparingCount = orders.filter(o => o.status === 'preparing').length;
+      const completedCount = orders.filter(o => o.status === 'completed').length;
+
+      // Top Navigation Badge
+      const navBadge = document.getElementById('nav-unread-badge');
+      if (unreadCount > 0) {
+        navBadge.textContent = `${unreadCount} New`;
+        navBadge.className = 'inline-flex items-center justify-center px-2 py-0.5 text-xs font-bold leading-none text-white bg-red-600 rounded-full alert-pulse';
+        document.title = `(${unreadCount} New Orders!) FreshBites & Goods`;
+      } else {
+        navBadge.textContent = '0 New';
+        navBadge.className = 'inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold leading-none text-slate-600 bg-slate-200 rounded-full';
+        document.title = 'FreshBites & Goods — Storefront & Live Order Alert System';
+      }
+
+      // KPI Cards
+      document.getElementById('kpi-new-count').textContent = unreadCount;
+      document.getElementById('kpi-progress-count').textContent = preparingCount;
+      document.getElementById('kpi-completed-count').textContent = completedCount;
+
+      const kpiNewCard = document.getElementById('kpi-new-card');
+      const urgentBanner = document.getElementById('admin-urgent-banner');
+
+      if (unreadCount > 0) {
+        kpiNewCard.className = 'rounded-2xl bg-red-50 border-2 border-red-400 p-5 shadow-sm transition-all';
+        urgentBanner.classList.remove('hidden');
+        document.getElementById('urgent-banner-title').textContent =
+          unreadCount === 1
+            ? 'Attention: You have 1 unacknowledged order!'
+            : `Attention: You have ${unreadCount} unacknowledged orders!`;
+      } else {
+        kpiNewCard.className = 'rounded-2xl bg-white border border-slate-200 p-5 shadow-sm transition-all';
+        urgentBanner.classList.add('hidden');
+      }
+    }
+
+    function setOrderFilter(filter) {
+      currentFilter = filter;
+      ['all', 'new', 'preparing', 'completed'].forEach(f => {
+        const btn = document.getElementById(`filter-${f}`);
+        if (f === filter) {
+          btn.className = 'px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900';
+        }
+      });
+      renderAdminDashboard();
+    }
+
+    function renderAdminDashboard() {
+      updateAlertBadges();
+
+      const pinGate = document.getElementById('admin-pin-gate');
+      const dashContent = document.getElementById('admin-dashboard-content');
+
+      if (isAdminLocked) {
+        pinGate.classList.remove('hidden');
+        dashContent.classList.add('hidden');
+        return;
+      } else {
+        pinGate.classList.add('hidden');
+        dashContent.classList.remove('hidden');
+      }
+
+      const feedList = document.getElementById('orders-feed-list');
+      const filteredOrders = orders.filter(o => currentFilter === 'all' || o.status === currentFilter);
+
+      if (filteredOrders.length === 0) {
+        feedList.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            No orders in this category right now.
+          </div>
+        `;
+        return;
+      }
+
+      feedList.innerHTML = filteredOrders.map(order => {
+        const isNew = order.status === 'new';
+        const isPreparing = order.status === 'preparing';
+
+        const cardBorder = isNew
+          ? 'border-2 border-red-400 bg-red-50/40'
+          : isPreparing
+            ? 'border border-amber-300 bg-white'
+            : 'border border-slate-200 bg-slate-50/60 opacity-85';
+
+        const statusBadge = isNew
+          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-600 text-white">
+              <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
+              NEW ORDER ALERT
+            </span>`
+          : isPreparing
+            ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                🍳 Preparing
+              </span>`
+            : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                ✅ Completed
+              </span>`;
+
+        const actionButtons = isNew
+          ? `<button
+              onclick="updateOrderStatus(${order.id}, 'preparing')"
+              class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm shadow-sm transition"
+            >
+              ✓ Acknowledge Order (Clear Alert)
+            </button>`
+          : isPreparing
+            ? `<button
+                onclick="updateOrderStatus(${order.id}, 'completed')"
+                class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm transition"
+              >
+                ✓ Mark Order Completed
+              </button>`
+            : `<span class="text-xs font-semibold text-slate-400">Archived</span>`;
+
+        const itemsHtml = order.items
+          .map(i => `<li class="flex justify-between text-xs sm:text-sm text-slate-700"><span><strong>${i.qty}×</strong> ${i.name}</span><span class="text-slate-500">${formatNaira(i.price * i.qty)}</span></li>`)
+          .join('');
+
+        return `
+          <div class="rounded-2xl ${cardBorder} ${order.isJustArrived ? 'new-order-flash' : ''} p-4 sm:p-5 shadow-sm transition-all">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="font-extrabold text-base sm:text-lg text-slate-900">Order #${order.id}</span>
+                ${statusBadge}
+                <span class="text-xs text-slate-500">• ${order.time}</span>
+              </div>
+              <div class="font-extrabold text-lg text-slate-900">
+                ${formatNaira(order.total)}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 py-3.5">
+              <!-- Customer Info -->
+              <div class="space-y-1 text-xs sm:text-sm">
+                <div class="text-slate-400 font-semibold uppercase text-[11px]">Customer Details</div>
+                <div class="font-bold text-slate-900">${order.customerName}</div>
+                <div class="text-slate-600">📞 ${order.phone}</div>
+                <div class="text-slate-600">📍 ${order.note}</div>
+              </div>
+
+              <!-- Ordered Items -->
+              <div class="md:col-span-2 bg-white rounded-xl border border-slate-200/80 p-3 space-y-1.5">
+                <div class="text-slate-400 font-semibold uppercase text-[11px]">Items Ordered</div>
+                <ul class="space-y-1">
+                  ${itemsHtml}
+                </ul>
+              </div>
+            </div>
+
+            <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <span class="text-[11px] text-slate-400">
+                Dropped directly via storefront checkout
+              </span>
+              ${actionButtons}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Clear flash flag after render
+      orders.forEach(o => (o.isJustArrived = false));
+    }
+
+    function updateOrderStatus(orderId, newStatus) {
+      const target = orders.find(o => o.id === orderId);
+      if (target) {
+        target.status = newStatus;
+        renderAdminDashboard();
+      }
+    }
+
+    function acknowledgeAllOrders() {
+      orders.forEach(o => {
+        if (o.status === 'new') o.status = 'preparing';
+      });
+      renderAdminDashboard();
+    }
+
+    // --- 9. Sound & PIN Controls ---
+    function toggleSoundAlerts() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('sound-toggle-btn');
+      const icon = document.getElementById('sound-icon');
+      const label = document.getElementById('sound-label');
+
+      if (soundEnabled) {
+        btn.className = 'flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center justify-center gap-2 bg-emerald-50 border-emerald-200 text-emerald-800';
+        icon.textContent = '🔊';
+        label.textContent = 'Sound Alerts: ON';
+        playOrderAlertChime(); // Plays chime immediately to unlock browser audio context
+      } else {
+        btn.className = 'flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center justify-center gap-2 bg-slate-100 border-slate-200 text-slate-600';
+        icon.textContent = '🔇';
+        label.textContent = 'Sound Alerts: OFF';
+      }
+    }
+
+    function lockAdminScreen() {
+      isAdminLocked = true;
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-error').classList.add('hidden');
+      renderAdminDashboard();
+    }
+
+    function verifyPin() {
+      const val = document.getElementById('pin-input').value.trim();
+      if (val === '1234') {
+        isAdminLocked = false;
+        renderAdminDashboard();
+      } else {
+        document.getElementById('pin-error').classList.remove('hidden');
+      }
+    }
+
+    function unlockAdminDemo() {
+      isAdminLocked = false;
+      renderAdminDashboard();
+    }
+
+    // --- Initialize App ---
+    renderProducts();
+    renderCart();
+    updateAlertBadges();
+  </script>
+</body>
+</html>
