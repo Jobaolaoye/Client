@@ -760,8 +760,9 @@
 
       // Fire live client alert (badge, sound chime, toast notification)
       triggerLiveOrderAlert(newOrder);
+      
+    sendOrderToWhatsApp(newOrder);
     }
-
     function simulateIncomingOrder() {
       const sampleCustomers = [
         { name: 'Bola Tinubu-Cole', phone: '0805 339 1022', note: 'Delivery to 8 Allen Avenue' },
